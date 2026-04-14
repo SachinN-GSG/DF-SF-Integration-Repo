@@ -15,7 +15,28 @@ export class CCAIService {
     if (!keyJson) {
       throw new Error("GCP_SERVICE_ACCOUNT_KEY_JSON is required for real CCAI integration.");
     }
-    return JSON.parse(keyJson);
+
+    if (typeof keyJson === "object") {
+      return keyJson;
+    }
+
+    try {
+      const cleanedJson = keyJson.trim();
+      if (!cleanedJson.startsWith("{")) {
+        throw new Error("GCP_SERVICE_ACCOUNT_KEY_JSON must be a full JSON object starting with '{'.");
+      }
+
+      const creds = JSON.parse(cleanedJson);
+      
+      // Ensure private_key has correct newline formatting
+      if (creds.private_key && typeof creds.private_key === "string") {
+        creds.private_key = creds.private_key.replace(/\\n/g, "\n");
+      }
+      
+      return creds;
+    } catch (error) {
+      throw new Error(`Failed to parse GCP_SERVICE_ACCOUNT_KEY_JSON: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   private static getSessionsClient() {
@@ -29,24 +50,30 @@ export class CCAIService {
     }
     return this.sessionsClient;
   }
-
-  /**
-   * Sends a message to Dialogflow CX and returns the response.
-   */
   static async detectIntent(text: string, sessionId: string) {
     const client = this.getSessionsClient();
     const projectId = process.env.GCP_PROJECT_ID;
     const location = process.env.GCP_LOCATION || "global";
-    const agentId = process.env.GCP_AGENT_ID; // Should be the UUID or full agent path
+    const agentId = process.env.GCP_AGENT_ID;
 
     if (!projectId || !agentId) {
       throw new Error("GCP_PROJECT_ID and GCP_AGENT_ID are required.");
     }
 
+    // Validation: Check if user accidentally provided a Conversation Profile instead of an Agent ID
+    if (agentId.includes("/conversationProfiles/")) {
+      throw new Error("GCP_AGENT_ID is set to a Conversation Profile path. For chat (detectIntent), you must provide a Dialogflow Agent ID (format: projects/.../locations/.../agents/<UUID>).");
+    }
+
     // Handle if user provides full path or just ID
-    const sessionPath = agentId.includes('/sessions/') 
-      ? `${agentId}/sessions/${sessionId}`
-      : client.projectLocationAgentSessionPath(projectId, location, agentId, sessionId);
+    let sessionPath: string;
+    if (agentId.includes("/agents/")) {
+      // If full path is provided, ensure it ends with the session
+      const basePath = agentId.split("/sessions/")[0];
+      sessionPath = `${basePath}/sessions/${sessionId}`;
+    } else {
+      sessionPath = client.projectLocationAgentSessionPath(projectId, location, agentId, sessionId);
+    }
 
     const request = {
       session: sessionPath,

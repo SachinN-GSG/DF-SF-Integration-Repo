@@ -1,31 +1,53 @@
 # CCAI & Salesforce Integration Deployment Guide
 
-This guide provides the actual steps and code snippets required to deploy this integration in a production environment.
+This application is a full-stack integration bridge between Google Cloud CCAI (Dialogflow CX, Agent Assist) and Salesforce CRM.
 
-## 1. Google Cloud Platform (GCP) Setup
+## 1. Current Deployment State (AI Studio)
 
-### APIs to Enable
-- Dialogflow API
-- Contact Center AI (CCAI) API
-- Cloud Logging API
+Your application is currently running in a **Development Preview** environment provided by AI Studio.
 
-### Service Account Permissions
-Create a Service Account and grant the following roles:
-- `roles/dialogflow.client`: To send messages to Dialogflow CX.
-- `roles/contactcenterinsights.editor`: To generate conversation summaries.
-- `roles/logging.viewer`: For observability.
+*   **App URL**: The URL you see in your browser is a temporary development instance.
+*   **Persistence**: Changes you make in the editor are saved to this instance.
+*   **Secrets**: API keys and credentials are managed via the **Settings > Secrets** menu in AI Studio.
 
-### Conversation Profile (Agent Assist)
-1. Go to the [Agent Assist Console](https://agentassist.cloud.google.com/).
-2. Create a **Conversation Profile**.
-3. Enable **Suggestions** (Smart Reply, Article Suggestion).
-4. Link your Knowledge Base (FAQ or Documents).
+## 2. Component Architecture
 
-## 2. Salesforce Integration (LWC)
+| Component | Technology | Role |
+| :--- | :--- | :--- |
+| **Frontend** | React 19 + Vite | The Agent Desktop UI (Salesforce Console style). |
+| **Backend** | Node.js + Express | Middleware handling real-time events and API proxying. |
+| **Real-time** | Socket.IO | Bidirectional bridge for chat and Agent Assist events. |
+| **CCAI Service** | Google Cloud SDK | Direct integration with Dialogflow CX and Insights. |
+| **CRM Service** | JSForce | Direct integration with Salesforce REST APIs. |
 
-To embed this agent desktop into Salesforce, you should create a Lightning Web Component (LWC) that hosts the application via an `iframe` or direct integration.
+## 3. How to Deploy (Step-by-Step)
 
-### Sample LWC Code (`ccaiAgentDesktop.js`)
+### Option A: Share via AI Studio (Easiest)
+This is the fastest way to get a live, shareable URL for your demo.
+
+1.  Click the **Share** button in the top right corner of AI Studio.
+2.  Follow the prompts to create a shared build.
+3.  AI Studio will deploy your app to a stable **Cloud Run** instance.
+4.  You will receive a **Shared App URL** (e.g., `https://ais-pre-...run.app`).
+5.  **Important**: Ensure all required Secrets (GCP Keys, Salesforce Credentials) are configured in the Settings before sharing.
+
+### Option B: Deploy to your own Google Cloud Project
+For full production control, you can export the code and deploy it yourself.
+
+1.  **Export Code**: Go to **Settings > Export to GitHub** or **Download ZIP**.
+2.  **GCP Setup**:
+    *   Enable **Dialogflow API** and **Contact Center AI API**.
+    *   Create a Service Account with `Dialogflow API Client` and `Contact Center AI Editor` roles.
+3.  **Deploy to Cloud Run**:
+    ```bash
+    gcloud run deploy ccai-salesforce-bridge --source . --env-vars-file .env.yaml
+    ```
+4.  **Salesforce Setup**:
+    *   Create a **Connected App** in Salesforce to get Client ID/Secret.
+    *   Create a **Lightning Web Component (LWC)** to host the app in an `iframe` (see code below).
+
+## 4. Salesforce Integration (LWC)
+... (rest of the file remains same)
 ```javascript
 import { LightningElement, api, wire } from 'lwc';
 import { getRecord } from 'lightning/uiRecordApi';

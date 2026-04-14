@@ -102,7 +102,8 @@ async function startServer() {
 
         } catch (error) {
           console.error("CCAI Error:", error);
-          socket.emit("error", { message: "CCAI Integration Error. Check GCP credentials." });
+          const errorMessage = error instanceof Error ? error.message : "CCAI Integration Error. Check GCP credentials.";
+          socket.emit("error", { message: errorMessage });
         }
       }
     });
@@ -128,7 +129,9 @@ async function startServer() {
   }
 
   httpServer.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`>>> Server is listening on 0.0.0.0:${PORT}`);
+    console.log(`>>> NODE_ENV: ${process.env.NODE_ENV}`);
+    console.log(`>>> GCP_PROJECT_ID: ${process.env.GCP_PROJECT_ID || "Not Set"}`);
   });
 }
 

@@ -20,17 +20,17 @@ import {
   ExternalLink,
   Info
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Input } from "../components/ui/input";
+import { Button } from "../components/ui/button";
+import { ScrollArea } from "../components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { Badge } from "../components/ui/badge";
+import { Separator } from "../components/ui/separator";
+import { Avatar, AvatarFallback, AvatarImage } from "../components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../components/ui/tooltip";
 import { motion, AnimatePresence } from "motion/react";
-import { getAgentAssist, getConversationSummary } from "@/src/lib/gemini";
+import { getAgentAssist, getConversationSummary } from "./lib/gemini";
 
 // Types
 interface Message {
@@ -54,6 +54,7 @@ export default function App() {
   const [isSummarizing, setIsSummarizing] = useState(false);
   const [isAssisting, setIsAssisting] = useState(false);
   const [activeTab, setActiveTab] = useState("console");
+  const [error, setError] = useState<string | null>(null);
   
   const socketRef = useRef<Socket | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -83,7 +84,7 @@ export default function App() {
 
     socket.on("error", (err: any) => {
       console.error("Socket Error:", err);
-      // Show error in UI
+      setError(err.message || "An unexpected error occurred.");
     });
 
     return () => {
@@ -311,6 +312,33 @@ export default function App() {
                     </Button>
                   </div>
                 </div>
+
+                {/* Error Alert */}
+                <AnimatePresence>
+                  {error && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="bg-red-50 border-b border-red-100 overflow-hidden"
+                    >
+                      <div className="p-3 flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-red-700 text-xs">
+                          <Info className="w-4 h-4" />
+                          <span>{error}</span>
+                        </div>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-6 w-6 text-red-400 hover:text-red-600 hover:bg-red-100"
+                          onClick={() => setError(null)}
+                        >
+                          <ChevronRight className="w-4 h-4 rotate-90" />
+                        </Button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 {/* Messages Area */}
                 <ScrollArea className="flex-1 p-4" ref={scrollRef}>
