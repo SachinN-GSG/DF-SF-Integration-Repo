@@ -1,0 +1,5 @@
+{
+  "name": "CCAI Salesforce Integration Demo",
+  "description": "A demo of Google Dialogflow CX and Agent Assist integration with a Salesforce-style agent desktop.",
+  "requestFramePermissions": []
+}
