@@ -55,6 +55,10 @@ export default function App() {
   const [isAssisting, setIsAssisting] = useState(false);
   const [activeTab, setActiveTab] = useState("console");
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<{
+    salesforce: { connected: boolean; user: string | null };
+    gcp: { connected: boolean; projectId: string | null; agentId: string | null };
+  } | null>(null);
   
   const socketRef = useRef<Socket | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -82,6 +86,10 @@ export default function App() {
       }
     });
 
+    socket.on("agent_assist_fallback", (data: { content: string }) => {
+      handleAgentAssist();
+    });
+
     socket.on("error", (err: any) => {
       console.error("Socket Error:", err);
       setError(err.message || "An unexpected error occurred.");
@@ -90,6 +98,14 @@ export default function App() {
     return () => {
       socket.disconnect();
     };
+  }, []);
+
+  // Check System Status
+  useEffect(() => {
+    fetch("/api/status")
+      .then(res => res.json())
+      .then(data => setStatus(data))
+      .catch(err => console.error("Status check failed:", err));
   }, []);
 
   // Auto-scroll chat
@@ -212,7 +228,39 @@ export default function App() {
                   INTEGRATION GUIDE
                 </TabsTrigger>
               </TabsList>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
+                {status && (
+                  <div className="flex items-center gap-2 mr-4">
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <div className={`w-2 h-2 rounded-full ${status.salesforce.connected ? "bg-green-500" : "bg-amber-500"}`} />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <div className="space-y-1">
+                          <p className="text-[10px] font-bold">Salesforce: {status.salesforce.connected ? "Connected" : "Configuration Required"}</p>
+                          {status.salesforce.error ? (
+                            <p className="text-[9px] text-red-400 leading-tight max-w-[200px]">{status.salesforce.error}</p>
+                          ) : !status.salesforce.connected && (
+                            <p className="text-[9px] text-amber-400 leading-tight">Please set SF_USERNAME and SF_PASSWORD in Secrets.</p>
+                          )}
+                        </div>
+                      </TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <div className={`w-2 h-2 rounded-full ${status.gcp.connected ? "bg-green-500" : "bg-amber-500"}`} />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <div className="space-y-1">
+                          <p className="text-[10px] font-bold">GCP CCAI: {status.gcp.connected ? "Connected" : "Configuration Required"}</p>
+                          {!status.gcp.connected && (
+                            <p className="text-[9px] text-amber-400 leading-tight">Please set GCP_SERVICE_ACCOUNT_KEY_JSON in Secrets.</p>
+                          )}
+                        </div>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                )}
                 <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 font-medium">
                   Online
                 </Badge>
@@ -229,7 +277,9 @@ export default function App() {
                       <AvatarFallback>JD</AvatarFallback>
                     </Avatar>
                     <div>
-                      <h2 className="font-bold text-lg leading-tight">John Doe</h2>
+                      <h2 className="font-bold text-lg leading-tight">
+                        John Doe {status?.salesforce.connected ? "" : "(Demo)"}
+                      </h2>
                       <p className="text-xs text-gray-500">Gold Customer • since 2021</p>
                     </div>
                   </div>
