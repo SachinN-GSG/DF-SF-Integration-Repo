@@ -18,11 +18,13 @@ async function startServer() {
   });
 
   const PORT = 3000;
+  let cachedConn: jsforce.Connection | null = null;
 
   app.use(express.json());
 
   // Real Salesforce Connection Helper
   const getSalesforceConnection = async () => {
+    if (cachedConn) return cachedConn;
     const username = process.env.SF_USERNAME?.trim();
     const password = process.env.SF_PASSWORD?.trim();
     const token = process.env.SF_SECURITY_TOKEN?.trim() || "";
@@ -37,9 +39,9 @@ async function startServer() {
 
     console.log(">>> Salesforce Connection Attempt:");
     console.log(`>>> - Login URL: ${loginUrl}`);
-    console.log(`>>> - Username: ${username.substring(0, 3)}... (Total: ${username.length} chars)`);
-    console.log(`>>> - Password Length: ${password.length} chars`);
-    console.log(`>>> - Token Length: ${token.length} chars`);
+    console.log(`>>> - Username: ${username.substring(0, 2)}...${username.substring(username.length - 2)} (Total: ${username.length} chars)`);
+    console.log(`>>> - Password: ${password.substring(0, 1)}...${password.substring(password.length - 1)} (Total: ${password.length} chars)`);
+    console.log(`>>> - Token: ${token ? token.substring(0, 1) + "..." + token.substring(token.length - 1) : "MISSING"} (Total: ${token.length} chars)`);
 
     const fullPassword = password + token;
 
@@ -116,6 +118,13 @@ async function startServer() {
 
   // System Status API
   app.get("/api/status", async (req, res) => {
+    const forceRefresh = req.query.refresh === "true";
+    
+    if (forceRefresh) {
+      console.log(">>> Force Refresh requested. Clearing cached Salesforce connection.");
+      cachedConn = null;
+    }
+
     const status = {
       salesforce: {
         connected: false,
@@ -130,12 +139,16 @@ async function startServer() {
     };
 
     try {
-      const conn = await getSalesforceConnection();
-      if (conn) {
+      if (!cachedConn) {
+        cachedConn = await getSalesforceConnection();
+      }
+      
+      if (cachedConn) {
         status.salesforce.connected = true;
       }
     } catch (e: any) {
       console.error("Status Check Error:", e);
+      cachedConn = null; // Clear cache on error
       let errorMsg = e.message || String(e);
       
       if (errorMsg.includes("invalid_grant")) {

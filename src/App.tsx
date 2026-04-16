@@ -16,6 +16,8 @@ import {
   BookOpen,
   Zap,
   CheckCircle2,
+  XCircle,
+  ShieldCheck,
   Clock,
   ExternalLink,
   Info
@@ -56,7 +58,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("console");
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<{
-    salesforce: { connected: boolean; user: string | null };
+    salesforce: { connected: boolean; user: string | null; error?: string | null };
     gcp: { connected: boolean; projectId: string | null; agentId: string | null };
   } | null>(null);
   
@@ -658,6 +660,92 @@ export default function App() {
                         <li>Implement Webhooks to push Dialogflow fulfillment data (e.g., customer intent) into Salesforce Case fields.</li>
                       </ol>
                     </div>
+                  </div>
+                </section>
+
+                {/* New Diagnostics Section */}
+                <section className="space-y-6 pt-6 border-t">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xl font-bold flex items-center gap-3">
+                      <ShieldCheck className="w-6 h-6 text-green-600" />
+                      System Diagnostics
+                    </h3>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="text-xs text-blue-600 flex items-center gap-1"
+                      onClick={() => {
+                        setStatus(null);
+                        fetch("/api/status?refresh=true")
+                          .then(res => res.json())
+                          .then(data => setStatus(data));
+                      }}
+                    >
+                      <Zap className="w-3 h-3" />
+                      Force Refresh
+                    </Button>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Card className="border-none bg-gray-50">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-bold flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full ${status?.salesforce.connected ? "bg-green-500" : "bg-amber-500"}`} />
+                          Salesforce Secrets
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-gray-500">SF_USERNAME</span>
+                          {status?.salesforce.user ? <CheckCircle2 className="w-3 h-3 text-green-500" /> : <XCircle className="w-3 h-3 text-gray-300" />}
+                        </div>
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-gray-500">SF_PASSWORD</span>
+                          {status?.salesforce.connected || status?.salesforce.error ? <CheckCircle2 className="w-3 h-3 text-green-500" /> : <XCircle className="w-3 h-3 text-gray-300" />}
+                        </div>
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-gray-500">SF_SECURITY_TOKEN</span>
+                          <Badge variant="outline" className="text-[8px] h-4">Required if IP not allowlisted</Badge>
+                        </div>
+                        {status?.salesforce.error && (
+                          <div className="mt-2 p-2 bg-red-50 border border-red-100 rounded text-[10px] text-red-600 leading-tight">
+                            <strong>Error:</strong> {status.salesforce.error}
+                            <div className="mt-2 pt-2 border-t border-red-200">
+                              <p className="font-bold mb-1">Troubleshooting Checklist:</p>
+                              <ul className="list-disc list-inside space-y-1">
+                                <li>Verify your <strong>Username</strong> (usually an email).</li>
+                                <li>Ensure <strong>SF_SECURITY_TOKEN</strong> is provided.</li>
+                                <li>Check if <strong>SF_LOGIN_URL</strong> is correct (Sandbox vs Prod).</li>
+                                <li>Check the <strong>Terminal Logs</strong> for masked character verification.</li>
+                              </ul>
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    <Card className="border-none bg-gray-50">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-bold flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full ${status?.gcp.connected ? "bg-green-500" : "bg-amber-500"}`} />
+                          Google Cloud Secrets
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-gray-500">GCP_PROJECT_ID</span>
+                          {status?.gcp.projectId ? <CheckCircle2 className="text-green-500 w-3 h-3" /> : <XCircle className="w-3 h-3 text-gray-300" />}
+                        </div>
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-gray-500">GCP_SERVICE_ACCOUNT_KEY_JSON</span>
+                          {status?.gcp.connected ? <CheckCircle2 className="text-green-500 w-3 h-3" /> : <XCircle className="w-3 h-3 text-gray-300" />}
+                        </div>
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-gray-500">GCP_AGENT_ID</span>
+                          {status?.gcp.agentId ? <CheckCircle2 className="text-green-500 w-3 h-3" /> : <XCircle className="w-3 h-3 text-gray-300" />}
+                        </div>
+                      </CardContent>
+                    </Card>
                   </div>
                 </section>
 
